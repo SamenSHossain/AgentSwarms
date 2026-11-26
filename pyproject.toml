@@ -7,20 +7,23 @@ name = "swarmprov"
 version = "0.1.0"
 description = "Copied or computed? Provenance graphs and knowledge-diffusion metrics for multi-agent transcripts."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
+# Each range stops below the next major release (the next minor for pyfixest, still 0.x), so an untested breaking
+# release is never installed; requirements-lock.txt pins the exact versions CI tests.
 dependencies = [
-  "pandas>=2.0",
-  "pyarrow>=14",
-  "numpy>=1.24",
-  "networkx>=3.0",
-  "matplotlib>=3.7",
-  "pyfixest>=0.18",
+  "pandas>=2.0,<4",
+  "pyarrow>=14,<27",
+  "numpy>=1.24,<3",
+  "networkx>=3.0,<4",
+  "matplotlib>=3.7,<4",
+  "pillow>=9.1,<14",
+  "pyfixest>=0.18,<0.71",
 ]
 
 [project.optional-dependencies]
-llm = ["anthropic>=0.40", "pydantic>=2"]
-hf = ["huggingface_hub>=0.20"]
-dev = ["pytest>=7"]
+llm = ["anthropic>=0.40,<3", "pydantic>=2,<3"]
+hf = ["huggingface_hub>=0.20,<3"]
+dev = ["pytest>=7,<10", "packaging>=23,<27", "pyyaml>=6,<7", "swarmprov[llm,hf]"]   # the tests import the extras' modules
 
 [project.scripts]
 swarmprov = "swarmprov.cli:main"

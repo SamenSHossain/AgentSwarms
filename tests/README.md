@@ -1,12 +1,20 @@
 # Tests
 
 ```bash
-pip install -e '.[dev]'     # pytest
-python -m pytest -q         # from the repository root
+pip install -e '.[dev]' -c requirements-lock.txt   # pytest and both extras, at the versions CI tests
+python scripts/fetch_data.py                       # optional: the wiki dump and the corpus, so no test is skipped
+python -m pytest -q                                # from the repository root
 ```
 
-The suite takes about 6 min with the wiki dump present (`data/raw`; the tests that need it are
-skipped without it). Shared fixtures live in `conftest.py`, built once per session: `synth_run` (the seed-2 synthetic
+The suite takes about 3 min; the tests that need the wiki dump (`data/raw`) or the corpus (`data/raw2`) are skipped
+without them, and the browser checks without node and its playwright package.
+
+CI (`.github/workflows/tests.yml`) runs on every push and pull request: the suite on Python 3.11 and on Python 3.13,
+both with `requirements-lock.txt`, the 3.13 run with the datasets and headless Chromium so nothing is skipped; and a
+`reproduce` job that reruns every committed result and requires its `report.md` and `headline.md` to match `results/`
+byte for byte. Every Monday it also runs the suite on the newest versions `pyproject.toml` allows, so a breaking
+release shows up before anyone installs it. `test_lock.py` keeps the lock inside the declared ranges, every range
+capped, and CI on the oldest Python the project allows. Shared fixtures live in `conftest.py`, built once per session: `synth_run` (the seed-2 synthetic
 swarm, run end to end), `synth_first` (copiers take the first post), `synth_strict`, `synth_null` (no copying) and
 `wiki_run`, which ingests and extracts the wiki dump once, in 25–40 s, for the label and dump-count checks. Figures
 are drawn but saved as a 1-pixel PNG, except in the 15 tests marked `figures`, which draw real PNGs.

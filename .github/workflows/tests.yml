@@ -1,0 +1,121 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "23 5 * * 1"   # Mondays: the newest releases pyproject.toml allows
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: tests (Python ${{ matrix.python }}, locked)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python: "3.11"
+          - python: "3.13"
+            full: true   # with the public datasets and headless Chromium, so no test skips
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements-lock.txt
+      - name: Install the locked versions
+        run: pip install -e '.[dev]' -c requirements-lock.txt
+      - name: Restore the datasets
+        if: matrix.full
+        uses: actions/cache@v4
+        with:
+          path: |
+            data/raw
+            data/raw2
+          key: data-${{ hashFiles('scripts/fetch_data.py') }}
+      - name: Fetch the datasets (checked against pinned hashes)
+        if: matrix.full
+        run: python scripts/fetch_data.py
+      - uses: actions/setup-node@v5
+        if: matrix.full
+        with:
+          node-version: "22"
+      - name: Headless Chromium for the report.html tests
+        if: matrix.full
+        run: |
+          npm install -g playwright@1.63.0
+          playwright install --with-deps chromium
+      - name: Tests
+        run: python -m pytest -q -ra
+
+  reproduce:
+    name: committed results reproduce
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-lock.txt
+      - name: Install the locked versions
+        run: pip install -e '.[dev]' -c requirements-lock.txt
+      - name: Restore the datasets
+        uses: actions/cache@v4
+        with:
+          path: |
+            data/raw
+            data/raw2
+          key: data-${{ hashFiles('scripts/fetch_data.py') }}
+      - name: Fetch the datasets (checked against pinned hashes)
+        run: python scripts/fetch_data.py
+      - name: Rerun every committed result (the commands in results/README.md)
+        run: |
+          swarmprov run data/raw -o runs/wiki --gold validation/
+          swarmprov crosssite runs/wiki data/raw2 -o runs/crosssite
+          swarmprov run data/raw2 -o runs/corpus
+          swarmprov synth -o data/synth/transcript.jsonl --agents 60 --seed 2
+          swarmprov run data/synth/transcript.jsonl -o runs/synth --adapter chat --config data/synth/config.json
+          swarmprov truth-score runs/synth data/synth
+          swarmprov run data/raw_village -o runs/village
+          swarmprov run data/village/agent_goals.jsonl -o runs/village_goals
+      - name: Reports and key findings match results/ byte for byte
+        run: |
+          for pair in "openai-wiki wiki" "crosssite crosssite" "corpus corpus" "synthetic synth" \
+                      "village-context village" "village-goals village_goals"; do
+            set -- $pair
+            cmp "results/$1/report.md" "runs/$2/report.md"
+            if [ -f "results/$1/headline.md" ]; then cmp "results/$1/headline.md" "runs/$2/headline.md"; fi
+          done
+          swarmprov compare results/openai-wiki runs/wiki -o runs/compare | tee runs/compare.txt
+          grep -q ": 0 changes" runs/compare.txt
+
+  latest:
+    name: tests (Python 3.13, newest allowed releases)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install the newest versions pyproject.toml allows
+        run: pip install --upgrade -e '.[dev]'
+      - name: Versions installed
+        run: pip freeze --exclude-editable
+      - name: Tests
+        run: python -m pytest -q -ra

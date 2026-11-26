@@ -18,7 +18,7 @@
 
 ### Where the data comes from
 
-The raw inputs are git-ignored (they are large and carry their publishers' terms): fetch them into the paths below and the commands that read `data/` run as written. A path that does not exist stops the run with one line pointing here. Only the small AI Village side tables (`data/raw_village`) and the roster (`data/village`) are committed.
+The raw inputs are git-ignored (they are large and carry their publishers' terms): fetch them into the paths below and the commands that read `data/` run as written. `python scripts/fetch_data.py` fetches the two public ones, the wiki dump and the cross-site batch, into `data/raw` and `data/raw2` and checks each file against the hash of the release `results/` was computed from. A path that does not exist stops the run with one line pointing here. Only the small AI Village side tables (`data/raw_village`) and the roster (`data/village`) are committed.
 
 | dataset | get it from | put it in | notes |
 |---|---|---|---|
@@ -31,10 +31,11 @@ The raw inputs are git-ignored (they are large and carry their publishers' terms
 ### Install and run
 
 ```bash
-pip install -e .            # pandas, pyarrow, networkx, matplotlib, pyfixest
+pip install -e .            # pandas, pyarrow, networkx, matplotlib, pillow, pyfixest (Python 3.11 or later)
 pip install -e '.[llm]'     # optional: Claude-based extraction
 pip install -e '.[hf]'      # optional: hf:// dataset URIs
-pip install -e '.[dev]'     # optional: pytest, to run the tests (python -m pytest -q)
+pip install -e '.[dev]' -c requirements-lock.txt   # optional: both extras and pytest, at the exact versions CI tests
+python -m pytest -q         # the tests; with scripts/fetch_data.py run first, none is skipped
 
 swarmprov run data/raw -o runs/wiki --gold validation/   # ≈2 min: every stage, scoring the extractor on the hand labels
 swarmprov run full-wiki-logs.zip -o runs/wiki            # a zip works too
@@ -115,8 +116,8 @@ That section opens with an integrity line from `swarmprov check`, which re-deriv
 
 ### What the committed `results/` hold
 
-Each directory under `results/` is a run's report, summary and linked figures, written by the current code from the repository root with the commands [results/README.md](results/README.md) lists; `results/openai-wiki` also keeps the CSV mirrors and `report.html`. `swarmprov compare results/openai-wiki runs/wiki` checks a fresh run against the committed summary: after the Quick start command every count matches,
-though another pyfixest version can move a few fixed-effects standard errors and p-values in the fourth significant digit (the report rounds them away).
+Each directory under `results/` is a run's report, summary and linked figures, written by the current code from the repository root with the commands [results/README.md](results/README.md) lists; `results/openai-wiki` also keeps the CSV mirrors and `report.html`. `swarmprov compare results/openai-wiki runs/wiki` checks a fresh run against the committed summary: with the versions in `requirements-lock.txt` it reports 0 changes after the Quick start command,
+and other versions can move a few fixed-effects standard errors and p-values in the fourth significant digit (the report rounds them away).
 
 ## Asking questions of a run
 
@@ -200,7 +201,10 @@ All source-specific knowledge lives in one adapter plus an `AdapterConfig`, whic
 | `swarmprov/adapters/` | Adapter interface + implementations (wiki, chat with framework roles in `framework.py`, corpus, swarmtraces, roster, village) |
 | `swarmprov/` | Core modules: the stages (`pipeline`, `exposure`, `graph`, `report`, `html`), extraction (`segment`, `rules`, `claims`, `identity`, `extract_llm`) and the commands around them (`query` for `trace` and `agent`, `checks`, `compare`, `suggest`, `synth`, `truthscore`, `export`, `inspect`, `validate`) |
 | `swarmprov/analysis/` | A1–A6 analyses: provenance, causal, diffusion, errors, structure, origins, agents (per-agent profiles), uncertainty (bootstrap and Greenwood intervals), crosssite |
-| `tests/` | The test suite (≈6 min with the wiki dump present); [tests/README.md](tests/README.md) says what each file checks |
+| `tests/` | The test suite (≈3 min); [tests/README.md](tests/README.md) says what each file checks and what CI runs |
+| `.github/workflows/tests.yml` | CI: the tests on Python 3.11 and 3.13 with the locked versions, a rerun of every committed result, and a weekly run on the newest versions `pyproject.toml` allows |
+| `requirements-lock.txt` | The exact versions CI tests; `pyproject.toml` holds the allowed ranges, each capped below the next untested major release |
+| `scripts/fetch_data.py` | Fetches the public wiki dump and cross-site batch, checked against pinned hashes |
 | `validation/` | Labels (event ids) for dev, held-out, and test splits |
 | `results/` | Committed reports ([results/README.md](results/README.md)) |
 | `data/village/` | AI Village roster (33 goal assignments) |

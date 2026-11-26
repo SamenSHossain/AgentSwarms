@@ -227,7 +227,7 @@ def normalize_meta(rows: list[dict], directory: pd.DataFrame | None = None) -> d
 def in_schedule(ts: pd.Series, windows: list[dict], tz: str) -> pd.Series:
     """True for timestamps inside one of the schedule's daily windows, read in ``tz``."""
     local = pd.to_datetime(ts, utc=True, errors="coerce").dt.tz_convert(tz)
-    day = local.dt.dayofweek.map(lambda d: DAYS[int(d)] if pd.notna(d) else None)
+    day = local.dt.day_of_week.map(lambda d: DAYS[int(d)] if pd.notna(d) else None)
     hour = local.dt.hour + local.dt.minute / 60
     ok = pd.Series(False, index=ts.index)
     for w in windows:
@@ -319,7 +319,7 @@ def activity_summary(act: pd.DataFrame, roster: pd.DataFrame | None, events: pd.
     busy = hours[hours >= hours.max() * 0.25].index
     s = {"n_rows": int(len(a)), "n_agents": int(a["agent_id"].nunique()),
          "span": f"{a['ts'].min():%Y-%m-%d} → {a['ts'].max():%Y-%m-%d}",
-         "weekend_share": float(a["ts"].dt.dayofweek.ge(5).mean()),
+         "weekend_share": float(a["ts"].dt.day_of_week.ge(5).mean()),
          "busy_hours_utc": f"{int(busy.min()):02d}–{int(busy.max()):02d}" if len(busy) else "",
          "per_agent": per}
     if roster is not None and len(roster):
