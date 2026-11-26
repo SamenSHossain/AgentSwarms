@@ -38,7 +38,7 @@ jobs:
         run: pip install -e '.[dev]' -c requirements-lock.txt
       - name: Restore the datasets
         if: matrix.full
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             data/raw
@@ -74,7 +74,7 @@ jobs:
       - name: Install the locked versions
         run: pip install -e '.[dev]' -c requirements-lock.txt
       - name: Restore the datasets
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             data/raw
