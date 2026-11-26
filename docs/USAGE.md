@@ -168,7 +168,7 @@ Reads two runs, or one run under both mappings, and writes `DIR/compare.md`, `DI
 ```bash
 swarmprov compare runs/wiki runs/wiki_cfg2 -o runs/cmp                 # setup, summary values and rows that differ
 swarmprov compare runs/wiki runs/wiki --mapping-b strict -o runs/cmp   # one run's two identity mappings
-swarmprov compare results/openai-wiki runs/wiki -o runs/cmp            # the Quick start run against the committed summary: 0 changes
+swarmprov compare results/openai-wiki runs/wiki -o runs/cmp            # the Quick start run against the committed summary: every count matches
 ```
 
 It says what changed between two runs: another config, LLM against rule extraction, a roster attached or not, a code change, or (`RUN_B` = `RUN_A` with `--mapping-b strict`) the other identity mapping. It counts every difference once (`n_changes`, 0 for a run against itself) in three layers.

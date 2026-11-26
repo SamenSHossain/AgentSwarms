@@ -221,7 +221,8 @@ def test_dose_leave_one_out_is_the_exact_refit_and_finds_a_dominant_agent():
     assert s["loo_lo"] == pytest.approx(min(refits), abs=1e-9) and s["loo_hi"] == pytest.approx(max(refits), abs=1e-9)
     # the share of the CRV1 variance each agent carries, from pyfixest's own demeaned design and residuals
     fit = pf.feols("y_instant ~ log_head | agent + item_fe", data=smp, vcov={"CRV1": "agent"})
-    score = pd.Series(fit._X[:, 0] * fit._u_hat).groupby(fit._data["agent"].to_numpy()).sum() ** 2
+    design = fit.within_data.design if hasattr(fit, "within_data") else fit._X   # pyfixest 0.70 removed fit._X
+    score = pd.Series(np.asarray(design)[:, 0] * fit._u_hat).groupby(fit._data["agent"].to_numpy()).sum() ** 2
     assert s["var_share_top2"] == pytest.approx(score.nlargest(2).sum() / score.sum())
     assert score.idxmax() in ("a0", "a1") and s["var_share_top2"] > 0.5
 

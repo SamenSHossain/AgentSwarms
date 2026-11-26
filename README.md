@@ -115,7 +115,8 @@ That section opens with an integrity line from `swarmprov check`, which re-deriv
 
 ### What the committed `results/` hold
 
-Each directory under `results/` is a run's report, summary and linked figures, written by the current code from the repository root with the commands [results/README.md](results/README.md) lists; `results/openai-wiki` also keeps the CSV mirrors and `report.html`. `swarmprov compare results/openai-wiki runs/wiki` checks a fresh run against the committed summary: after the Quick start command it reports 0 changes.
+Each directory under `results/` is a run's report, summary and linked figures, written by the current code from the repository root with the commands [results/README.md](results/README.md) lists; `results/openai-wiki` also keeps the CSV mirrors and `report.html`. `swarmprov compare results/openai-wiki runs/wiki` checks a fresh run against the committed summary: after the Quick start command every count matches,
+though another pyfixest version can move a few fixed-effects standard errors and p-values in the fourth significant digit (the report rounds them away).
 
 ## Asking questions of a run
 
